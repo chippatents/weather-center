@@ -4,6 +4,8 @@ Personal Weather Center. The starting page is a three-panel live radar: **Intern
 
 Each panel has its own zoom and pan, radar loop (play/pause and speed), radar opacity, weather layers, refresh timer, warning list and full-screen button. Each panel also moves on its own to the worst weather in its area, and dragging the map switches it to manual. The Local panel has a **⌂ Home** button and a house symbol drawn above the radar.
 
+Under each radar is an **Ask Claude** box. Type a question about anything on that map and tap **Ask Claude**. Claude opens in a new tab (claude.ai/new?q=…) with the question and the panel's details already filled in: place, zoom, radar time, and the warnings and storm spots in view. Nothing is sent until you press send in Claude, and no API key is needed. **Copy question** is there as a fallback.
+
 ## Data sources (all free, no API keys)
 
 | Purpose | Source |

@@ -47,6 +47,13 @@ button.on{background:#14402c;border-color:var(--ok)}button.off{background:#40261
 .homeIcon .ring{position:absolute;left:4px;top:14px;width:32px;height:32px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #0b1118;animation:homePulse 2s ease-out infinite;pointer-events:none}
 @keyframes homePulse{0%{transform:scale(.4);opacity:1}100%{transform:scale(1.6);opacity:0}}
 @media (prefers-reduced-motion:reduce){.homeIcon .ring{animation:none;opacity:.6}}
+.ask{padding:6px 8px 8px;border-top:1px solid var(--line);background:var(--bar)}
+.ask label{display:block;font-size:12px;font-weight:600;margin-bottom:4px}
+.askrow{display:flex;gap:6px;align-items:stretch}
+.askrow textarea{flex:1;min-height:42px;max-height:120px;resize:vertical;font:inherit;font-size:14px;color:var(--ink);background:#0d141c;border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.askrow button{flex:none;background:#2f2a7a;border-color:#6b5cff;font-weight:600}
+.askhelp{font-size:11.5px;color:var(--mut);margin:5px 0 0;line-height:1.4}
+.askhelp button{min-height:26px;padding:1px 8px;font-size:12px;margin-left:4px}
 .status{font-size:11px;color:var(--mut);padding:2px 8px;border-top:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .status.err{color:var(--bad)}
 #grid.max{grid-template-columns:1fr}#grid.max .panel:not(.full){display:none}
@@ -320,7 +327,15 @@ class Panel {
           <p><button data-a="close">Done</button></p>
         </div>
       </div>
-      <div class="status">Loading…</div>`;
+      <div class="status">Loading…</div>
+      <div class="ask">
+        <label for="ask-${this.id}">Ask Claude about this map</label>
+        <div class="askrow">
+          <textarea id="ask-${this.id}" rows="2" placeholder="e.g. What is the red and yellow area near the center? Is it heading my way?"></textarea>
+          <button data-a="ask" title="Open Claude with your question and this map's details">Ask Claude ↗</button>
+        </div>
+        <p class="askhelp">Type a question about anything you see on this radar, then tap <b>Ask Claude</b>. Claude opens in a new tab with your question plus this map's details (place, zoom, radar time, warnings in view) already filled in. Check it, then tap send. If Claude doesn't open, tap<button data-a="askcopy">Copy question</button>and paste it into Claude.</p>
+      </div>`;
     document.getElementById('grid').appendChild(el);
     this.q = s => el.querySelector(s);
   }
@@ -363,10 +378,13 @@ class Panel {
       if (a === 'settings') { this.syncInputs(); this.q('.settings').classList.add('open'); }
       if (a === 'close') this.q('.settings').classList.remove('open');
       if (a === 'full') toggleFull(this);
+      if (a === 'ask') this.ask();
+      if (a === 'askcopy') this.askCopy();
       if (a === 'geo') this.useMyLocation();
       if (a === 'home') this.goHome();
       if (a === 'homeHere') this.setHomeHere();
     });
+    this.q('.ask textarea').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); this.ask(); } });
     this.el.querySelectorAll('[data-k]').forEach(inp => inp.addEventListener('change', () => this.onSetting(inp)));
     this.el.querySelectorAll('input[type=range]').forEach(inp => inp.addEventListener('input', () => this.onSetting(inp)));
     this.paintButtons();
@@ -436,6 +454,45 @@ class Panel {
       this.s.lat = +p.coords.latitude.toFixed(4); this.s.lon = +p.coords.longitude.toFixed(4); this.s.place = 'My location';
       this.save(); this.syncInputs(); this.refresh(true);
     }, () => this.setStatus('Location permission was refused', true), {timeout:10000});
+  }
+  /* Builds a question for Claude with what this panel is showing right now */
+  askText(){
+    const q = this.q('.ask textarea').value.trim();
+    if (!q) return null;
+    const m = this.map, c = m.getCenter(), b = m.getBounds(), z = m.getZoom();
+    const f = v => v.toFixed(3);
+    const fr = this.frames[this.idx];
+    const L = [];
+    L.push(`I'm looking at the ${this.d.name} panel of my tri-panel weather radar app (International | National | Local).`);
+    L.push('', `My question: ${q}`, '', 'What this radar panel shows right now:');
+    L.push(`- Time on my device: ${new Date().toLocaleString()}`);
+    L.push(`- Map center: ${f(c.lat)}, ${f(c.lng)} (zoom level ${z})`);
+    L.push(`- Visible area: north ${f(b.getNorth())}, south ${f(b.getSouth())}, west ${f(b.getWest())}, east ${f(b.getEast())}`);
+    if (this.id === 'local') L.push(`- Local area setting: ${this.s.place} (${this.s.radius}-mile radius)`);
+    L.push(`- Radar: ${this.s.radar ? (this.srcName || 'radar') + (fr ? ', frame shown: ' + fr.label : '') : 'turned off'}`);
+    L.push(`- Panel focus: ${this.q('.focus').textContent.trim()}`);
+    const inView = this.alerts.filter(a => a.bounds && b.intersects(a.bounds)).slice(0, 12);
+    if (inView.length) {
+      L.push('- NWS warnings/alerts in view:');
+      inView.forEach(a => L.push(`  • ${a.event}: ${a.area.slice(0, 140)}${a.ends ? ' (until ' + new Date(a.ends).toLocaleString() + ')' : ''}`));
+    } else L.push('- NWS warnings/alerts in view: none listed');
+    const sp = this.spots.filter(s => s.score >= 15 && b.contains([s.lat, s.lon])).slice(0, 6);
+    if (sp.length) { L.push('- Model storm hotspots in view (Open-Meteo estimates):'); sp.forEach(s => L.push(`  • ${spotLabel(s)}, gusts ${s.gust} mph, ${s.precip.toFixed(2)} in/hr`)); }
+    L.push('', 'Please look up current National Weather Service and radar information for this area, explain what I am likely seeing, and answer my question in plain language.');
+    return L.join('\n').slice(0, 6000);
+  }
+  ask(){
+    const t = this.askText();
+    if (!t) { this.toast('Type your question in the box under this radar first.', 4000); this.q('.ask textarea').focus(); return; }
+    const w = window.open('https://claude.ai/new?q=' + encodeURIComponent(t), '_blank', 'noopener');
+    if (!w) { this.askCopy(); return; }
+    this.toast('Claude opened in a new tab. Check the question, then tap send.', 5000);
+  }
+  async askCopy(){
+    const t = this.askText();
+    if (!t) { this.toast('Type your question in the box under this radar first.', 4000); return; }
+    try { await navigator.clipboard.writeText(t); this.toast('Question copied. Open Claude and paste it into the message box.', 6000); }
+    catch(e) { this.toast('Couldn’t copy automatically. Select the text in the box and copy it.', 6000); }
   }
   setAuto(on){
     if (this.s.auto === on) return;
