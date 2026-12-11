@@ -12,9 +12,9 @@ Personal weather app for Pensacola, FL and saved places. Live at **falling-grass
 | `worker.js` | The Cloudflare Worker. It serves the files in `public/` and passes weather.gov requests through (see below). |
 | `wrangler.jsonc` | Cloudflare settings. The name `falling-grass-c1c1` must match the Worker's name in Cloudflare. |
 
-## Ask Claude boxes
+## Ask AI boxes (Google Gemini, free key)
 
-Every panel has an **Ask Claude about this panel** box. Type a question and click **Ask Claude ↗**. Claude opens in a new tab with your question, the panel's name, your location, the time and what the panel shows right now. Nothing is sent until you press send in Claude. No API key and no cost. **Copy question** is there if the new tab is blocked.
+Every radar panel and the Morning briefing have an **Ask AI** box. Each user pastes their own free Google Gemini key (from aistudio.google.com/apikey) once per device. The key is stored only in that browser, never in these files, and is sent only to Google. Only the panel's live on-screen data is sent, answers are tagged AI, and home address text is stripped first.
 
 ## weather.gov connection fix
 
