@@ -23,3 +23,6 @@ api.weather.gov refuses requests made by a browser from a `workers.dev` page, so
 ## Updating the live app
 
 Once the Worker is connected to this repository in Cloudflare (Workers & Pages → falling-grass-c1c1 → Settings → Build → Connect), every change pushed to `main` is deployed automatically within a minute or two.
+
+## Deploys
+Cloudflare Workers Builds is connected to this repo (Dec 16): every push to main runs `npx wrangler deploy` and updates https://falling-grass-c1c1.chippatents.workers.dev.
