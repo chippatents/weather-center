@@ -59,6 +59,21 @@ button.on{background:#14402c;border-color:var(--ok)}button.off{background:#40261
 #grid.max{grid-template-columns:1fr}#grid.max .panel:not(.full){display:none}
 .leaflet-container{font:inherit}
 @media(max-width:900px){#grid{grid-template-columns:1fr;height:auto}.panel{height:78vh;height:78dvh}#grid.max .panel.full{height:calc(100dvh - 66px)}}
+/* ---------- Weather chat (AI, user's own free Gemini key, same key as the main app) ---------- */
+#aiFab{position:fixed;right:14px;bottom:14px;z-index:1200;border-radius:26px;padding:10px 16px;font-weight:700;background:#6a1b9a;color:#fff;border:0;box-shadow:0 2px 10px #0008}#aiFab[hidden]{display:none}
+#aiDock{position:fixed;right:14px;bottom:14px;z-index:1250;width:min(440px,calc(100vw - 28px));max-height:min(78vh,720px);display:flex;flex-direction:column;background:var(--panel);border:1px solid #6a1b9a;border-radius:12px;box-shadow:0 6px 28px #000a;overflow:hidden}#aiDock[hidden]{display:none}
+#aiDock .hd{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#6a1b9a;color:#fff;font-weight:700}#aiDock .hd button{margin-left:auto;background:transparent;color:#fff;border-color:#fff9}
+#aiDock .bd{overflow:auto;padding:8px 10px;display:flex;flex-direction:column;gap:8px}
+.aitag{display:inline-block;font-size:11px;font-weight:700;padding:0 6px;border-radius:5px;border:1px solid #c58af9;color:#c58af9;background:#0b1118}
+.ailog{display:flex;flex-direction:column;gap:6px}.ailog:empty{display:none}
+.aimsg{padding:6px 8px;border-radius:8px;background:#0d141c;border:1px solid var(--line);line-height:1.45}.aimsg.you{align-self:flex-end;max-width:90%;background:#18263a}.aimsg.wait{opacity:.7;font-style:italic}.aimsg.err{border-color:#b8860b}
+.aiform{display:flex;gap:6px}.aiform input{flex:1;padding:7px 8px;font-size:15px}.aiform button{background:#2f2a7a;border-color:#6b5cff;font-weight:600}
+.aisugg{display:flex;flex-wrap:wrap;gap:6px}.aisugg button{font-size:12px;min-height:28px;padding:2px 9px;border-radius:999px}
+.ainote{font-size:11.5px;color:var(--mut);border:1px solid #6b4a10;background:#1d1608;border-radius:8px;padding:6px 8px;line-height:1.4}
+.aikey p{margin:0 0 6px;font-size:13px}.aikey a{color:var(--acc)}.ailink{background:none;border:0;color:var(--mut);text-decoration:underline;font-size:12px;min-height:0;padding:0;align-self:flex-start}
+@media(min-width:1000px){body.aisplit #grid{margin-right:var(--aiw)}body.aisplit header{margin-right:var(--aiw)}body.aisplit #aiDock{top:0;right:0;bottom:0;width:var(--aiw);max-height:none;border-radius:0;border-width:0 0 0 2px}}
+:root{--aiw:clamp(340px,28vw,460px)}
+@media(max-width:700px){#aiDock{right:0;left:0;bottom:0;width:100%;max-height:85vh;border-radius:12px 12px 0 0}}
 </style>
 </head>
 <body>
@@ -69,6 +84,8 @@ button.on{background:#14402c;border-color:var(--ok)}button.off{background:#40261
   <button id="allRefresh" title="Refresh every panel">Refresh all</button>
 </header>
 <main id="grid"></main>
+<button id="aiFab" type="button" title="Ask the AI weather assistant about all three radars" aria-controls="aiDock" aria-expanded="false">💬 Ask AI</button>
+<section id="aiDock" hidden aria-label="AI weather chat"><div class="hd">💬 Weather chat <span class="aitag">AI</span><button type="button" id="aiClr" title="Clear this chat">Clear</button><button type="button" id="aiX" aria-label="Close chat">Close ✕</button></div><div class="bd"><div class="ailog" id="aiLog" aria-live="polite"></div><div id="aiSlot"></div><div class="ainote"><b>About this AI:</b> it uses a free Google Gemini key (the same one as the main Weather Center app on this device). The free key allows a limited number of questions per day (it resets overnight). Google may use free-key questions and answers to improve its AI, and people at Google may read them, so don’t type personal details. Answers are AI and can be wrong; official NWS warnings come first. Your key is kept only in this browser on this device.</div></div></section>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
@@ -725,6 +742,62 @@ allPlay.addEventListener('click', () => {
 document.getElementById('allRefresh').addEventListener('click', () => panels.forEach(p => p.refresh(true)));
 const tick = () => { document.getElementById('clock').textContent = new Date().toLocaleString([], {weekday:'short',hour:'numeric',minute:'2-digit'}); };
 tick(); setInterval(tick, 15e3);
+/* ---------- Weather chat: answers only from what the three panels show (Google Gemini, user's own free key) ---------- */
+const GEM='https://generativelanguage.googleapis.com/v1beta';
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const aiKey=()=>ls.get('pwic.gemKey','');
+const AI_SYS='You are the weather assistant inside the Tri-Panel Radar page of the Personal Weather Intelligence Center app. Answer using ONLY the live data between <panel_data> tags: three radar panels (International, National, Local) with radar frame times, focus, NWS warnings in view and Open-Meteo model hotspots. Never invent observations, numbers, storms, warnings or times. If the data does not contain the answer, say so plainly and suggest the main Weather Center dashboard. Say whether each fact is a radar estimate, an official NWS warning or a model estimate, with its time when given. Answer in 2 to 6 short plain sentences, no tables. End with one line that starts with "Data used:" naming the panels and providers you relied on. For safety questions, tell people to follow official NWS warnings. "Home" means the user\'s saved home; never ask for or repeat a street address.';
+const AIH=[];let aiBusy=false;
+async function gemModels(k){const c=ls.get('pwic.gemModels',null);if(c&&c.t>Date.now()-864e5&&c.m&&c.m.length)return c.m;
+  const r=await fetch(`${GEM}/models?pageSize=200`,{headers:{'x-goog-api-key':k}});const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(r.status===400||r.status===403?'Google rejected this key. Check it and save it again.':(j.error&&j.error.message)||('HTTP '+r.status));
+  const ok=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>m.name.replace(/^models\//,'')).filter(n=>/^gemini-[\d.]+-flash/.test(n)&&!/image|tts|audio|live|exp|embed|thinking/.test(n));
+  const ver=n=>parseFloat((n.match(/gemini-([\d.]+)/)||[])[1]||0),pre=n=>/preview/.test(n)?1:0,lite=n=>/lite/.test(n)?1:0;
+  const m=ok.sort((a,b)=>pre(a)-pre(b)||ver(b)-ver(a)||lite(a)-lite(b)||a.length-b.length);
+  const pick=[m.find(n=>!lite(n)),m.find(n=>lite(n))].filter(Boolean);if(!pick.length)throw new Error('No free Gemini Flash model is offered to this key.');
+  ls.set('pwic.gemModels',{t:Date.now(),m:pick});return pick}
+async function askAI(q){const k=aiKey();const models=await gemModels(k);let last=null;
+  for(const model of models){
+    const r=await fetch(`${GEM}/models/${model}:generateContent`,{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':k},
+      body:JSON.stringify({systemInstruction:{parts:[{text:AI_SYS}]},contents:AIH.slice(-6).map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content}]})).concat([{role:'user',parts:[{text:q}]}]),generationConfig:{maxOutputTokens:2048}})});
+    const j=await r.json().catch(()=>({}));
+    if(r.status===429){last=new Error('Today’s free Gemini questions are used up. They reset overnight (Pacific time).');continue}
+    if(!r.ok)throw new Error(r.status===400||r.status===403?((j.error&&j.error.message)||'Google rejected the request.'):(j.error&&j.error.message)||('HTTP '+r.status));
+    if(j.promptFeedback&&j.promptFeedback.blockReason)throw new Error('Gemini declined to answer this one.');
+    const t=((j.candidates||[])[0]?.content?.parts||[]).filter(p=>p.text&&!p.thought).map(p=>p.text).join('\n').trim();
+    return t||'(no answer)'}
+  throw last||new Error('Gemini is unavailable right now.')}
+function aiContext(){const f=v=>v.toFixed(2),L=[`Time on the user's device: ${new Date().toLocaleString()}`];
+  panels.forEach(p=>{const m=p.map,c=m.getCenter(),b=m.getBounds(),fr=p.frames&&p.frames[p.idx];
+    L.push('',`[${p.d.name} panel]`,`Map centre ${f(c.lat)}, ${f(c.lng)}, zoom ${m.getZoom()}`);
+    if(p.id==='local')L.push(`Local area: ${p.s.homeLat!=null&&p.s.place&&String(p.s.place)===String(p.s.homeAddr)?'the user\'s home':p.s.place||'not set'} (${p.s.radius}-mile radius)`);
+    L.push(`Radar: ${p.s.radar?(p.srcName||'radar')+(fr?', frame shown: '+fr.label:''):'turned off'} (radar estimate)`);
+    L.push(`Focus: ${p.q('.focus').textContent.trim()}`);
+    const inView=(p.alerts||[]).filter(a=>a.bounds&&b.intersects(a.bounds)).slice(0,15);
+    L.push(inView.length?'Official NWS warnings/alerts in view:\n'+inView.map(a=>`- ${a.event}: ${String(a.area||'').slice(0,160)}${a.ends?' (until '+new Date(a.ends).toLocaleString()+')':''}`).join('\n'):'Official NWS warnings/alerts in view: none listed');
+    const sp=(p.spots||[]).filter(s=>s.score>=15&&b.contains([s.lat,s.lon])).slice(0,8);
+    if(sp.length)L.push('Open-Meteo model storm hotspots in view (model estimates):\n'+sp.map(s=>`- ${spotLabel(s)}, gusts ${s.gust} mph, ${s.precip.toFixed(2)} in/hr`).join('\n'));
+    const st=p.q('.status');if(st&&st.textContent.trim())L.push(`Panel status: ${st.textContent.trim()}`)});
+  let t=L.join('\n');panels.forEach(p=>{const a=String(p.s.homeAddr||'').trim();if(a)t=t.split(a).join('[home]')});return t.slice(0,20000)}
+const aiLog=(who,text,cls)=>{const d=document.createElement('div');d.className='aimsg '+(cls||who);d.innerHTML=`${who==='you'?'<b>You</b>':'<b>Answer</b> <span class="aitag">AI</span>'} ${esc(text).replace(/\n/g,'<br>')}`;document.getElementById('aiLog').appendChild(d);const bd=document.querySelector('#aiDock .bd');bd.scrollTop=bd.scrollHeight;return d};
+async function aiAsk(q){if(aiBusy||!q)return;aiBusy=true;aiLog('you',q);const w=aiLog('ai','Thinking…','ai wait');
+  try{const a=await askAI(`<panel_data captured="${new Date().toISOString()}">\n${aiContext()}\n</panel_data>\n\nQuestion: ${q}`);w.remove();aiLog('ai',a);AIH.push({role:'user',content:q},{role:'assistant',content:a})}
+  catch(e){w.remove();aiLog('ai',e.message||String(e),'ai err');if(/rejected this key/.test(e.message||''))ls.del('pwic.gemModels')}finally{aiBusy=false}}
+function aiPaint(){const slot=document.getElementById('aiSlot');
+  if(!aiKey()){slot.innerHTML=`<div class="aikey"><p>To turn on the AI, get a <b>free</b> Google Gemini key (no card needed): open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>, sign in with a Google account, press “Create API key”, then paste it here. Do this once on each device (it is shared with the main Weather Center app).</p><form class="aiform" id="aiKeyF"><input type="password" id="aiKeyIn" placeholder="Paste your Gemini key (starts with AIza)" autocomplete="off" aria-label="Gemini API key"><button type="submit">Save key</button></form><div id="aiKeyErr" class="status err" style="border:0;padding:4px 0"></div></div>`;return}
+  slot.innerHTML=`<form class="aiform" id="aiF"><input type="text" id="aiQ" maxlength="500" placeholder="e.g. Where is the worst storm right now?" aria-label="Question for the AI"><button type="submit">Ask</button></form><div class="aisugg">${['Where is the worst weather right now?','Any warnings near home?','Is rain heading my way?','What is the National panel showing?'].map(x=>`<button type="button" class="aisq">${x}</button>`).join('')}</div><button type="button" class="ailink" id="aiKeyRm">Remove my Gemini key</button>`}
+function aiDock(open){const d=document.getElementById('aiDock'),fb=document.getElementById('aiFab');if(open)aiPaint();
+  d.hidden=!open;fb.hidden=open;fb.setAttribute('aria-expanded',String(open));document.body.classList.toggle('aisplit',open);ls.set('pwic.aiOpenTri',open);
+  setTimeout(()=>panels.forEach(p=>p.map.invalidateSize()),80);if(open){const i=d.querySelector('#aiQ,#aiKeyIn');if(i)i.focus({preventScroll:true})}}
+document.getElementById('aiFab').addEventListener('click',()=>aiDock(true));
+document.getElementById('aiX').addEventListener('click',()=>aiDock(false));
+document.getElementById('aiClr').addEventListener('click',()=>{AIH.length=0;document.getElementById('aiLog').innerHTML=''});
+document.getElementById('aiDock').addEventListener('submit',e=>{e.preventDefault();const f=e.target;
+  if(f.id==='aiKeyF'){const v=document.getElementById('aiKeyIn').value.trim();if(!/^AIza[\w-]{20,}$/.test(v)){document.getElementById('aiKeyErr').textContent='That does not look like a Gemini key (it starts with AIza).';return}ls.set('pwic.gemKey',v);ls.del('pwic.gemModels');aiPaint()}
+  else if(f.id==='aiF'){const i=document.getElementById('aiQ'),q=i.value.trim();i.value='';aiAsk(q)}});
+document.getElementById('aiDock').addEventListener('click',e=>{const t=e.target;if(t.classList.contains('aisq'))aiAsk(t.textContent);else if(t.id==='aiKeyRm'){ls.del('pwic.gemKey');ls.del('pwic.gemModels');aiPaint()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.getElementById('aiDock').hidden&&!panels.some(p=>p.el.classList.contains('full')))aiDock(false)});
+if(ls.get('pwic.aiOpenTri',false)&&innerWidth>=1000)aiDock(true);
 }
 </script>
 </body>
