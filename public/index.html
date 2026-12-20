@@ -287,7 +287,7 @@ html{scroll-padding-top:90px}
 </style>
 </head>
 <body>
-<div id="rov" hidden><div class="rotop"><div><h1 style="margin:0">🛰 LIVE RADAR OVERVIEW <span id="appVer" style="font-size:12px;font-weight:500;opacity:.7;vertical-align:middle">version Dec 16 (scan to 500 mi)</span></h1><div class="sub">Three independent radar views, each focused on the worst weather right now</div></div><div class="tools"><button id="roHomeSet" type="button" hidden>⌂ Set your home address</button><label class="sub">Layout <select id="roLayout"><option value="side">Side by side</option><option value="big">Large U.S. + two small</option><option value="stack">Stacked</option></select></label><button id="roBell" type="button">🔔 Alerts</button><button id="roClose" type="button" class="roprim">Dashboard →</button></div></div>
+<div id="rov" hidden><div class="rotop"><div><h1 style="margin:0">🛰 LIVE RADAR OVERVIEW <span id="appVer" style="font-size:12px;font-weight:500;opacity:.7;vertical-align:middle">version Dec 19 (quake detector)</span></h1><div class="sub">Three independent radar views, each focused on the worst weather right now</div></div><div class="tools"><button id="roHomeSet" type="button" hidden>⌂ Set your home address</button><label class="sub">Layout <select id="roLayout"><option value="side">Side by side</option><option value="big">Large U.S. + two small</option><option value="stack">Stacked</option></select></label><button id="roBell" type="button">🔔 Alerts</button><button id="roClose" type="button" class="roprim">Dashboard →</button></div></div>
 <div id="roWatch" class="rowatch">Severe-weather watch: starting…</div><div id="roGrid"></div>
 <p class="mute romove" style="font-size:12px;margin:6px 2px">On phones and tablets: pinch to zoom any map. One finger scrolls the page; tap "✋ Move map" or "⛶ Full screen" to drag a map with one finger.</p><p class="mute" style="font-size:12px;margin:8px 2px">Radar shows reflectivity (dBZ), a radar estimate of rain, hail and snow intensity, not a ground measurement. The ⌂ Near-home panel uses the home address you saved on this device (never shared) and looks within the distance you choose. Each panel picks its own "worst weather" from official alerts first (GDACS worldwide; NWS warnings in the U.S. and the state), then from the strongest radar echoes. Moving or zooming a map pauses its auto-focus; ◎ Worst weather turns it back on. Your home is marked ⌂ on every map.</p></div>
 <div class="wrap" id="top">
@@ -325,7 +325,7 @@ html{scroll-padding-top:90px}
   <article class="card span2" id="p-spc"><div class="hd"><h2>Storm Prediction Center: outlooks, watches and discussions</h2><span class="tag t-fcst">Forecast</span></div><div class="bd"></div><div class="ft"></div></article>
   <article class="card" id="p-lsr"><div class="hd"><h2>Ground reports, last 7 days</h2><span class="tag t-rep">Ground report</span></div><div class="bd"></div><div class="ft"></div></article>
   <article class="card full" id="p-trop"><div class="hd"><h2>Tropical &amp; hurricane view</h2><span class="tag t-fcst">Official NHC</span></div><div class="bd"></div><div class="hurwrap" id="hurBox"><h3 class="hurh">Hurricane view <span class="tag t-fcst">Forecast cone, surge risk, evacuation zone</span> <button type="button" id="hurHome" class="btn">⌂ Center on home</button></h3><div class="hurgrid"><div><div id="hurMap" role="region" aria-label="Hurricane map centred on home"></div><div class="hurctl"><label>Storm surge risk map: <select id="hurCat"><option value="0">Off</option><option value="1">Category 1</option><option value="2">Category 2</option><option value="3">Category 3</option><option value="4">Category 4</option><option value="5">Category 5</option></select></label><label><input type="checkbox" id="hurS_cone" checked> Forecast cone &amp; track</label><label><input type="checkbox" id="hurS_live" checked> Live surge forecast (when NHC issues one)</label><label><input type="checkbox" id="hurS_evac" checked> Evacuation zones</label></div><div class="hurleg" id="hurLeg"></div></div><div class="hurside" id="hurSide"></div></div></div><div class="ft"></div></article>
-  <article class="card full" id="p-quake"><div class="hd"><h2>Earthquakes and tsunami alerts</h2><span class="tag t-meas">Measured (seismic network)</span></div><div class="bd"><div id="eqTop"><p class="empty">Loading…</p></div><div id="eqENS"></div><div id="eqSA"><p class="empty">Loading ShakeAlert reports…</p></div><h3 style="font-size:15px;margin:12px 0 4px">Earthquake map</h3><div class="fchips" id="eqViews"><button type="button" data-ev="local">Local (100 mi)</button><button type="button" data-ev="regional">Regional (500 mi)</button><button type="button" data-ev="us">United States</button><button type="button" data-ev="world">World</button></div><div id="eqmap"></div><p class="mute" style="font-size:13px;margin:4px 0 0">Circle size = magnitude. Colour = age: dark red under 1 hour, red under 24 h, orange under 7 days, yellow older. Red outline = alert level. Dashed rings: 100 and 500 miles from home (or you while traveling). Labels show M4.5+ and recent M3+.</p><div id="eqList"></div></div><div class="ft"></div></article>
+  <article class="card full" id="p-quake"><div class="hd"><h2>Earthquakes and tsunami alerts</h2><span class="tag t-meas">Measured (seismic network)</span></div><div class="bd"><div id="eqDet"><p class="empty">Starting earthquake detector…</p></div><div id="eqTop"><p class="empty">Loading…</p></div><div id="eqENS"></div><div id="eqSA"><p class="empty">Loading ShakeAlert reports…</p></div><h3 style="font-size:15px;margin:12px 0 4px">Earthquake map</h3><div class="fchips" id="eqViews"><button type="button" data-ev="local">Local (100 mi)</button><button type="button" data-ev="regional">Regional (500 mi)</button><button type="button" data-ev="us">United States</button><button type="button" data-ev="world">World</button></div><div id="eqmap"></div><p class="mute" style="font-size:13px;margin:4px 0 0">Circle size = magnitude. Colour = age: dark red under 1 hour, red under 24 h, orange under 7 days, yellow older. Red outline = alert level. Dashed rings: 100 and 500 miles from home (or you while traveling). Labels show M4.5+ and recent M3+.</p><div id="eqList"></div></div><div class="ft"></div></article>
   <article class="card" id="p-hist24"><div class="hd"><h2>Last 24 hours at the station</h2><span class="tag t-meas">Measured</span></div><div class="bd"></div><div class="ft"></div></article>
   <article class="card" id="p-hist30"><div class="hd"><h2>Last 30 days</h2><span class="tag t-model">Model analysis</span></div><div class="bd"></div><div class="ft"></div></article>
   <article class="card" id="p-afd"><div class="hd"><h2>Forecaster discussion</h2><span class="tag t-fcst">NWS forecaster text</span></div><div class="bd afd"></div><div class="ft"></div></article>
@@ -418,6 +418,8 @@ const FEEDS=[
  ['shakealert-detail','ShakeAlert event details','USGS ComCat','5 min'],
  ['shakealert-summary','ShakeAlert summaries (warning times)','USGS ShakeAlert summary.json','5 min'],
  ['equs','U.S. earthquakes M2.5+ (7 days)','USGS real-time feed','5 min'],
+ ['eqday','Earthquake detector: every size, last 24 h','USGS real-time feed (all magnitudes)','on open'],
+ ['eqall','Earthquake detector: every size, last hour','USGS real-time feed (all magnitudes)','1 min'],
  ['eqsig','Significant earthquakes (30 days)','USGS real-time feed','5 min'],
  ['tsu','Tsunami alerts','NOAA/NWS api.weather.gov','5 min'],
  ['ibwnat','Active warnings nationwide (impact tags)','NOAA/NWS api.weather.gov','2 min'],
@@ -1739,7 +1741,7 @@ function drawEqMap(E,world){
     L.circleMarker([q.lat,q.lon],{radius:Math.max(3,q.mag*2.6),color:sev?'#d32f2f':'#333',weight:sev?3:1,fillColor:age<36e5?'#b71c1c':age<864e5?'#d32f2f':age<7*864e5?'#ef6c00':'#fdd835',fillOpacity:.78})
      .bindTooltip('M'+q.mag.toFixed(1),{permanent:q.mag>=4.5||(age<864e5&&q.mag>=3),direction:'top',className:'eqlbl'})
      .bindPopup(`<b>M${q.mag.toFixed(1)} earthquake</b><br>${esc(q.place)}<br>${esc(fD(q.t))} (${esc(ago(q.t))})<br>Depth ${n(q.dep,0)} km · ${n(dist(c.lat,c.lon,q.lat,q.lon),0)} mi from ${c===HOME?'home':'you'}${q.felt?'<br>Felt by '+q.felt+' people':''}${q.alert?'<br>PAGER alert: '+esc(q.alert):''}${q.tsunami?'<br>Tsunami information issued':''}<br><a href="${esc(q.url)}" target="_blank" rel="noopener">USGS details</a> · <a href="${esc(q.url)}/tellus" target="_blank" rel="noopener">Did you feel it?</a>`).addTo(eqLayer)});
-  setEqView(eqView);
+  setEqView(eqView);if(DETQ.size)renderDet();
 }
 function eqAlerts(E,world){
   const c=gpsOn&&LOC.gps?LOC:HOME,wk=Date.now()-7*864e5,out=new Map(),add=(q,why)=>{if(!out.has(q.id))out.set(q.id,{...q,why:[why],mi:dist(c.lat,c.lon,q.lat,q.lon)});else out.get(q.id).why.push(why)};
@@ -1841,6 +1843,69 @@ async function loadQuakes(){
   renderENS();loadShakeAlert();
   setSum('quake',E.tsu.length?'Tsunami alert':`${E.local.length} within 100 mi`,E.tsu.length?E.tsu[0].event:bl?`Largest M${bl.mag.toFixed(1)} ${ago(bl.t)}`:bu?`Largest U.S. this week: M${bu.mag.toFixed(1)}`:'30 days',errs.length?'stale':'ok',E.sev);
 }
+
+/* ---- Earthquake detector: every size (USGS "all magnitudes" feeds, checked every minute) ---- */
+const DETDEF={on:true,area:500,min:-9,alertMi:250,alertMag:-9};
+let DET={...DETDEF,...store.get('pwic.eqDet',{})},DETQ=new Map(),DETNEW=new Set(),DETT=null,DETERR='',DETFIRST=true,detTimer=null,detLayer=null;
+const DETSEEN=new Set(store.get('pwic.eqDetSeen',[]));
+const detCls=m=>m==null?['Unknown','#777']:m<2?['Micro','#78909c']:m<4?['Minor','#fbc02d']:m<5?['Light','#fb8c00']:m<6?['Moderate','#e53935']:m<7?['Strong','#b71c1c']:['Major','#4a0000'];
+const detMag=m=>m==null?'M?':'M'+m.toFixed(1);
+async function loadQuakeDet(){
+  const first=!DETQ.size;
+  try{
+    const j=await getJSON(first?'eqday':'eqall',`${USGS}/earthquakes/feed/v1.0/summary/${first?'all_day':'all_hour'}.geojson`);
+    const now=Date.now();
+    for(const f of j.features||[]){if(!f.geometry)continue;const q=eqRow(f);if(q.type&&q.type!=='earthquake')continue;
+      if(!DETQ.has(q.id)&&!first)DETNEW.add(q.id);DETQ.set(q.id,q)}
+    for(const [k,q] of DETQ)if(now-q.t>864e5){DETQ.delete(k);DETNEW.delete(k)}
+    DETT=new Date();DETERR='';
+  }catch(e){DETERR=e.message}
+  detAlerts();renderDet();
+}
+function detAlerts(){
+  const c=gpsOn&&LOC.gps?LOC:HOME,now=Date.now();
+  for(const q of DETQ.values()){if(DETSEEN.has(q.id))continue;
+    const mi=dist(c.lat,c.lon,q.lat,q.lon);
+    if(now-q.t>36e5||mi>DET.alertMi||(q.mag??-9)<DET.alertMag)continue;
+    DETSEEN.add(q.id);if(!DET.on)continue;
+    fireAlert({key:'det:'+q.id,level:(q.mag>=4&&mi<=100)?'warning':q.mag>=2.5?'advisory':'info',title:`Earthquake detected: ${detMag(q.mag)} ${n(mi,0)} mi from ${c===HOME?'home':'you'}`,body:`${q.place} · ${fD(q.t)} · depth ${n(q.dep,1)} km · ${detCls(q.mag)[0]} (USGS${q.status==='automatic'?', automatic':''})`,go:'p-quake'});
+  }
+  store.set('pwic.eqDetSeen',[...DETSEEN].slice(-800));
+}
+function renderDet(){
+  const box=$('#eqDet');if(!box)return;const c=gpsOn&&LOC.gps?LOC:HOME,who=c===HOME?'home':'you';
+  const all=[...DETQ.values()].map(q=>({...q,mi:dist(c.lat,c.lon,q.lat,q.lon)})).sort((a,b)=>b.t-a.t);
+  const list=all.filter(q=>(DET.area===0||q.mi<=DET.area)&&(q.mag??-9)>=DET.min);
+  const hr=all.filter(q=>Date.now()-q.t<36e5),near=all.reduce((m,q)=>!m||q.mi<m.mi?q:m,null);
+  const mags=all.map(q=>q.mag).filter(m=>m!=null),lo=mags.length?Math.min(...mags):null,hi=mags.length?Math.max(...mags):null;
+  const bands=[['Micro','under M2',q=>q.mag<2],['Minor','M2–3.9',q=>q.mag>=2&&q.mag<4],['Light','M4–4.9',q=>q.mag>=4&&q.mag<5],['Moderate','M5–5.9',q=>q.mag>=5&&q.mag<6],['Strong+','M6+',q=>q.mag>=6]];
+  const sel=(k,opts)=>`<select data-det="${k}">${opts.map(([v,t])=>`<option value="${v}"${+DET[k]===v?' selected':''}>${t}</option>`).join('')}</select>`;
+  const magOpts=[[-9,'Any size'],[0,'M0+'],[1,'M1+'],[2,'M2+'],[2.5,'M2.5+'],[3,'M3+'],[4,'M4+'],[5,'M5+']];
+  const areaOpts=[[100,'100 mi'],[250,'250 mi'],[500,'500 mi'],[1000,'1,000 mi'],[2000,'2,000 mi'],[0,'Worldwide']];
+  const row=q=>{const [cl,col]=detCls(q.mag),nw=DETNEW.has(q.id);return `<li${q.mi<=100&&q.mag>=4?' class="sev"':''}><span class="ibw" style="background:${col};color:#fff;border-color:${col}">${detMag(q.mag)} ${cl}</span>${nw?' <span class="ibw l2">New</span>':''} ${esc(q.place)} <span class="mute">· ${esc(fD(q.t))} (${esc(ago(q.t))}) · ${n(q.mi,0)} mi away · depth ${n(q.dep,1)} km${q.status==='automatic'?' · automatic':''}</span> <span class="links" style="font-size:13px"><a href="${esc(q.url)}" target="_blank" rel="noopener">USGS</a></span></li>`};
+  const MAX=60;
+  box.innerHTML=`<details class="eqbox" open><summary><b>📡 Earthquake detector: every size</b> <span class="tag t-meas">Measured (seismic network)</span></summary>
+   <div class="lhead" style="margin-top:6px"><div style="font-size:14px"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${DETERR?'#c62828':'#2e7d32'};margin-right:6px${DETERR?'':';animation:pulse 2s infinite'}"></span>${DETERR?`<span class="err">Detector feed failed (${esc(DETERR)}); retrying every minute.</span>`:`<b>Listening.</b> Checked ${DETT?esc(fmt(DETT,{hour:'numeric',minute:'2-digit',second:'2-digit'})):'…'}, every minute.`}</div>
+    <button type="button" id="detBtn" aria-pressed="${DET.on}">${DET.on?'🔔 Detector alerts on':'🔕 Detector alerts off'}</button></div>
+   <p style="font-size:14px;margin:6px 0"><b>${all.length}</b> earthquakes in the last 24 hours, <b>${hr.length}</b> in the last hour${lo!=null?`, from <b>M${lo.toFixed(1)}</b> to <b>M${hi.toFixed(1)}</b>`:''}.${near?` Nearest to ${who}: <b>${detMag(near.mag)}</b> ${esc(near.place)}, ${n(near.mi,0)} mi away (${esc(ago(near.t))}).`:''}</p>
+   <div class="ibwrow">${bands.map(([nm,r,f])=>`<span class="ibw l1">${nm} ${r}: ${all.filter(q=>q.mag!=null&&f(q)).length}</span>`).join('')}</div>
+   <div class="eqrules" style="display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;margin:6px 0">
+    <label>Alert me for ${sel('alertMag',magOpts)} within ${sel('alertMi',[[25,'25 mi'],[50,'50 mi'],[100,'100 mi'],[250,'250 mi'],[500,'500 mi'],[1000,'1,000 mi'],[25000,'anywhere']])}</label>
+    <label>Show: ${sel('min',magOpts)} within ${sel('area',areaOpts)}</label></div>
+   <h3 style="font-size:15px;margin:10px 0 4px">Detected in the last 24 h (${list.length})</h3>
+   ${list.length?`<ul class="list">${list.slice(0,MAX).map(row).join('')}</ul>${list.length>MAX?`<p class="mute" style="font-size:13px">${list.length-MAX} more not listed; all are on the earthquake map as small dots.</p>`:''}`:`<p class="empty">No earthquakes of this size in this area in the last 24 hours.</p>`}
+   <p class="mute" style="font-size:12px;margin:4px 0 0">Source: USGS "all magnitudes" feed, which includes every quake the U.S. and partner seismic networks locate, even tiny ones below M1 that nobody feels (magnitudes can be below zero). Small quakes are recorded mostly in the U.S. and a few other well-monitored areas; elsewhere only larger ones appear. A quake usually shows up 2 to 20 minutes after it happens, so this is a detector, not an early warning. "New" = detected since you opened the app. Alerts fire once per quake, only for quakes from the last hour, and use the app's text and audio switches. Settings are saved on this device.</p></details>`;
+  detMap(all);
+}
+function detMap(all){
+  if(!eqMap)return;if(!detLayer)detLayer=L.layerGroup().addTo(eqMap);detLayer.clearLayers();
+  all.filter(q=>(q.mag??-9)>=DET.min).forEach(q=>{const col=detCls(q.mag)[1];
+    L.circleMarker([q.lat,q.lon],{radius:Math.max(2,Math.min(4,1.5+(q.mag??0))),color:col,weight:1,fillColor:col,fillOpacity:.9})
+     .bindPopup(`<b>${detMag(q.mag)} ${detCls(q.mag)[0]} earthquake</b><br>${esc(q.place)}<br>${esc(fD(q.t))} (${esc(ago(q.t))})<br>Depth ${n(q.dep,1)} km · ${n(q.mi,0)} mi away<br><a href="${esc(q.url)}" target="_blank" rel="noopener">USGS details</a>`).addTo(detLayer)});
+}
+$('#p-quake').addEventListener('change',e=>{const el=e.target.closest('[data-det]');if(!el)return;DET[el.dataset.det]=+el.value;store.set('pwic.eqDet',DET);renderDet()});
+$('#p-quake').addEventListener('click',async e=>{if(!e.target.closest('#detBtn'))return;DET.on=!DET.on;store.set('pwic.eqDet',DET);try{if(DET.on&&window.Notification&&Notification.permission==='default')await Notification.requestPermission()}catch(err){}renderDet()});
+function startQuakeDet(){if(detTimer)return;loadQuakeDet();detTimer=setInterval(loadQuakeDet,60e3)}
 
 /* ---- nationwide active warnings with impact-based tags ---- */
 const IBWEVENTS=['Tornado Warning','Severe Thunderstorm Warning','Flash Flood Warning','Snow Squall Warning','Extreme Wind Warning','Special Marine Warning','Dust Storm Warning'];
@@ -2362,7 +2427,7 @@ async function setLoc(loc){
   map.setView(centrePt(),map.getZoom()||8);if(loc.gps)locMk.remove();else locMk.setLatLng([loc.lat,loc.lon]).setTooltipContent(loc.name);if(!loc.gps){if(loc.lat===HOME.lat&&loc.lon===HOME.lon)locMk.remove();else locMk.addTo(map)}
   timers.forEach(clearInterval);timers.length=0;
   Object.keys(sum).forEach(k=>delete sum[k]);renderStrip();
-  loadRadar();loadNHC();loadRiver();loadHist();loadChasers();loadShelters();loadWPC();loadQuakes();
+  loadRadar();loadNHC();loadRiver();loadHist();loadChasers();loadShelters();loadWPC();loadQuakes();startQuakeDet();if(DETQ.size)renderDet();
   try{await loadPoints()}catch(e){
     $('#locSub').textContent='NWS grid lookup failed ('+e.message+'). NWS panels cannot load for this location.';
     ['p-now','p-alerts','p-fcst','p-lsr','p-afd','p-hist24'].forEach(id=>fail(id,'NOAA/NWS','points','NWS grid lookup failed'));
