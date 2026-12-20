@@ -1845,7 +1845,7 @@ async function loadQuakes(){
 }
 
 /* ---- Earthquake detector: every size (USGS "all magnitudes" feeds, checked every minute) ---- */
-const DETDEF={on:true,area:500,min:-9,alertMi:250,alertMag:-9};
+const DETDEF={on:true,area:0,min:-9,alertMi:250,alertMag:-9};
 let DET={...DETDEF,...store.get('pwic.eqDet',{})},DETQ=new Map(),DETNEW=new Set(),DETT=null,DETERR='',DETFIRST=true,detTimer=null,detLayer=null;
 const DETSEEN=new Set(store.get('pwic.eqDetSeen',[]));
 const detCls=m=>m==null?['Unknown','#777']:m<2?['Micro','#78909c']:m<4?['Minor','#fbc02d']:m<5?['Light','#fb8c00']:m<6?['Moderate','#e53935']:m<7?['Strong','#b71c1c']:['Major','#4a0000'];
