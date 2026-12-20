@@ -1,5 +1,5 @@
 /* Personal Weather Intelligence Center service worker: shows alerts as Windows / Android system notifications when the app is hosted (https). */
-const SHELL='pwic-shell-v2';
+const SHELL='pwic-shell-v3';
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(SHELL).then(c=>c.addAll(['./','manifest.webmanifest','icons/weather-center-192.png','icons/weather-center-512.png'])).catch(()=>{}))});
 /* Network first for the app page itself (always the newest version); cached copy only if offline. Weather data is never cached here, so nothing stale is shown as live. */
 self.addEventListener('fetch',e=>{
