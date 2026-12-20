@@ -158,6 +158,11 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;p
 #toTop{position:fixed;right:14px;bottom:14px;z-index:1600;border-radius:24px;padding:8px 16px;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.3);display:none}
 html{scroll-padding-top:90px}
 .full{grid-column:1/-1}
+#scrBar{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin:0 0 12px}.scrtabs{display:flex;gap:6px;overflow-x:auto;flex:1 1 420px;padding-bottom:2px}.scrtabs button{white-space:nowrap;min-height:38px;border-radius:999px;padding:4px 14px;font-weight:600}.scrtabs button.on{background:var(--acc);color:#fff;border-color:var(--acc)}.scrctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px}#scrPick{flex-basis:100%;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;border:1px dashed var(--line);border-radius:8px;padding:6px 10px}
+#grid.scr{grid-template-columns:repeat(var(--cols,2),minmax(0,1fr))}#grid.scr>.card.full{grid-column:auto}#grid.scr.c1>.card{grid-column:1/-1}#grid.scr>.card.scrwide{grid-column:1/-1}#grid>.card.scrhide{display:none}
+#grid.scrauto{grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr))}@media(max-width:820px){#grid.scr{grid-template-columns:1fr}}
+body.wall .nav,body.wall .legend,body.wall #homeAddr,body.wall .sub{display:none!important}
+
 .live{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px}
 .lcol{border:1px solid var(--line);border-radius:10px;padding:10px 12px}.lcol.sevcol{border:3px solid #c62828}
 .lcol h3{margin:0;font-size:18px}.lhead{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
@@ -290,7 +295,7 @@ html{scroll-padding-top:90px}
 </style>
 </head>
 <body>
-<div id="rov" hidden><div class="rotop"><div><h1 style="margin:0">🛰 LIVE RADAR OVERVIEW <span id="appVer" style="font-size:12px;font-weight:500;opacity:.7;vertical-align:middle">version Dec 19 (rain arrival)</span></h1><div class="sub">Three independent radar views, each focused on the worst weather right now</div></div><div class="tools"><button id="roHomeSet" type="button" hidden>⌂ Set your home address</button><label class="sub">Layout <select id="roLayout"><option value="side">Side by side</option><option value="big">Large U.S. + two small</option><option value="stack">Stacked</option></select></label><button id="roBell" type="button">🔔 Alerts</button><button id="roClose" type="button" class="roprim">Dashboard →</button></div></div>
+<div id="rov" hidden><div class="rotop"><div><h1 style="margin:0">🛰 LIVE RADAR OVERVIEW <span id="appVer" style="font-size:12px;font-weight:500;opacity:.7;vertical-align:middle">version Dec 19 (screens)</span></h1><div class="sub">Three independent radar views, each focused on the worst weather right now</div></div><div class="tools"><button id="roHomeSet" type="button" hidden>⌂ Set your home address</button><label class="sub">Layout <select id="roLayout"><option value="side">Side by side</option><option value="big">Large U.S. + two small</option><option value="stack">Stacked</option></select></label><button id="roBell" type="button">🔔 Alerts</button><button id="roClose" type="button" class="roprim">Dashboard →</button></div></div>
 <div id="roWatch" class="rowatch">Severe-weather watch: starting…</div><div id="roGrid"></div>
 <p class="mute romove" style="font-size:12px;margin:6px 2px">On phones and tablets: pinch to zoom any map. One finger scrolls the page; tap "✋ Move map" or "⛶ Full screen" to drag a map with one finger.</p><p class="mute" style="font-size:12px;margin:8px 2px">Radar shows reflectivity (dBZ), a radar estimate of rain, hail and snow intensity, not a ground measurement. The ⌂ Near-home panel uses the home address you saved on this device (never shared) and looks within the distance you choose. Each panel picks its own "worst weather" from official alerts first (GDACS worldwide; NWS warnings in the U.S. and the state), then from the strongest radar echoes. Moving or zooming a map pauses its auto-focus; ◎ Worst weather turns it back on. Your home is marked ⌂ on every map.</p></div>
 <div class="wrap" id="top">
@@ -315,6 +320,7 @@ html{scroll-padding-top:90px}
 <p class="sub" id="gpsMsg" hidden></p>
 <div class="legend"><span class="tag t-meas">Measured</span> station instrument <span class="tag t-radar">Radar estimate</span> remote sensing <span class="tag t-rep">Ground report</span> human/spotter report <span class="tag t-fcst">Forecast</span> official forecast/outlook <span class="tag t-model">Model analysis</span> computed, not measured <span class="tag t-off">Coming next</span> not built yet</div>
 <section class="strip" id="strip" aria-label="Command overview summary"></section>
+<section id="scrBar" aria-label="Screens"><div class="scrtabs" role="tablist"></div><div class="scrctl"><label>Columns <select id="scrCols"><option value="auto">Auto</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label><button type="button" id="scrFull" title="Full screen (wall display)">⛶ Full screen</button><button type="button" id="scrCycle" aria-pressed="false" title="Rotate through the screens automatically">⟳ Auto-rotate</button></div><div id="scrPick" hidden></div></section>
 <main class="grid" id="grid">
   <article class="card full" id="p-brief"><div class="hd"><h2>☀️ Morning briefing: today’s risks at home</h2><span class="tag t-model">Fixed rules on official data</span><span class="tag t-ai">AI explanation labelled</span></div><div class="bd"><p class="empty">Building today’s briefing…</p></div><div class="ft"></div></article>
   <article class="card full" id="p-aipred"><div class="hd"><h2>🔮 AI outlook: what’s coming, where it’s going, how dangerous</h2><span class="tag t-ai">AI prediction from official data</span></div><div class="bd"><p class="empty">Loading…</p></div><div class="ft"></div></article>
@@ -1994,6 +2000,34 @@ $('#p-quake').addEventListener('change',e=>{const el=e.target.closest('[data-det
 $('#p-quake').addEventListener('click',async e=>{if(!e.target.closest('#detBtn'))return;DET.on=!DET.on;store.set('pwic.eqDet',DET);try{if(DET.on&&window.Notification&&Notification.permission==='default')await Notification.requestPermission()}catch(err){}renderDet()});
 function startQuakeDet(){if(detTimer)return;loadQuakeDet();detTimer=setInterval(loadQuakeDet,60e3)}
 
+
+/* ===== Screens: several data feeds side by side on one screen ===== */
+const SCREENS=[['all','🏠 Everything',null],
+ ['storm','⛈ Storm desk',['p-severe','p-radar','p-alerts','p-spc','p-lsr','p-watch','p-chase']],
+ ['rain','🌧 Rain & flooding',['p-severe','p-wpc','p-river','p-fcst','p-radar','p-hist30']],
+ ['fcst','📅 Forecast & AI',['p-aipred','p-brief','p-now','p-fcst','p-afd','p-air']],
+ ['coast','🌀 Tropics & coast',['p-trop','p-marine','p-river','p-gov','p-rc']],
+ ['earth','🌋 Quakes & safety',['p-quake','p-gov','p-rc','p-watch','p-alerts']],
+ ['status','📋 Summary & data',['p-live','p-brief','p-feeds']],
+ ['custom','✏️ My screen',null]];
+const SCR={id:store.get('pwic.screen','all'),cols:store.get('pwic.scrCols','auto'),custom:store.get('pwic.scrCustom',['p-severe','p-radar','p-fcst','p-alerts']),cyc:null};
+const cardTitle=c=>(c.querySelector('.hd h2')?.textContent||c.id).replace(/^[^\p{L}\p{N}]+/u,'').slice(0,40);
+function scrApply(){const g=$('#grid');if(!g)return;const def=SCREENS.find(x=>x[0]===SCR.id)||SCREENS[0],ids=SCR.id==='custom'?SCR.custom:def[2];
+  const cards=[...g.children].filter(c=>c.classList.contains('card'));
+  cards.forEach(c=>{c.classList.toggle('scrhide',!!ids&&!ids.includes(c.id));c.style.order=ids&&ids.includes(c.id)?ids.indexOf(c.id):''});
+  const on=!!ids;g.classList.toggle('scr',on&&SCR.cols!=='auto');g.classList.toggle('scrauto',on&&SCR.cols==='auto');g.classList.toggle('c1',SCR.cols==='1');g.style.setProperty('--cols',SCR.cols==='auto'?2:+SCR.cols);
+  $('#scrBar .scrtabs').innerHTML=SCREENS.map(([k,t])=>`<button type="button" role="tab" data-scr="${k}" class="${k===SCR.id?'on':''}" aria-selected="${k===SCR.id}">${t}</button>`).join('');
+  $('#scrCols').value=SCR.cols;
+  const pk=$('#scrPick');pk.hidden=SCR.id!=='custom';if(SCR.id==='custom')pk.innerHTML='<b>Pick the panels for My screen:</b> '+cards.map(c=>`<label><input type="checkbox" data-scrp="${c.id}"${SCR.custom.includes(c.id)?' checked':''}> ${esc(cardTitle(c))}</label>`).join('');
+  setTimeout(()=>{dispatchEvent(new Event('resize'));try{[map,eqMap,SEV.map].forEach(m=>m&&m.invalidateSize())}catch(e){}},80)}
+$('#scrBar').addEventListener('click',e=>{const b=e.target.closest('[data-scr]');if(b){SCR.id=b.dataset.scr;store.set('pwic.screen',SCR.id);scrApply();$('#scrBar').scrollIntoView({block:'start'})}});
+$('#scrBar').addEventListener('change',e=>{if(e.target.id==='scrCols'){SCR.cols=e.target.value;store.set('pwic.scrCols',SCR.cols);scrApply()}const c=e.target.closest('[data-scrp]');if(c){const id=c.dataset.scrp;SCR.custom=c.checked?[...SCR.custom.filter(x=>x!==id),id]:SCR.custom.filter(x=>x!==id);store.set('pwic.scrCustom',SCR.custom);scrApply()}});
+$('#scrFull').addEventListener('click',async()=>{try{if(document.fullscreenElement){await document.exitFullscreen()}else{await document.documentElement.requestFullscreen()}}catch(e){}});
+document.addEventListener('fullscreenchange',()=>{document.body.classList.toggle('wall',!!document.fullscreenElement);$('#scrFull').textContent=document.fullscreenElement?'✕ Exit full screen':'⛶ Full screen';setTimeout(()=>dispatchEvent(new Event('resize')),100)});
+$('#scrCycle').addEventListener('click',e=>{const b=e.currentTarget;if(SCR.cyc){clearInterval(SCR.cyc);SCR.cyc=null}else{SCR.cyc=setInterval(()=>{const k=SCREENS.filter(x=>x[2]).map(x=>x[0]);SCR.id=k[(k.indexOf(SCR.id)+1)%k.length];scrApply()},45e3)}b.setAttribute('aria-pressed',!!SCR.cyc);b.textContent=SCR.cyc?'⏸ Stop rotating':'⟳ Auto-rotate'});
+/* a menu link to a panel that this screen hides switches to Everything */
+document.addEventListener('click',e=>{const a=e.target.closest('#nav a[data-t^="p-"],a[href^="#p-"]');if(!a)return;const id=(a.dataset.t||a.getAttribute('href').slice(1)),el=document.getElementById(id);if(el&&el.classList.contains('scrhide')){SCR.id='all';store.set('pwic.screen','all');scrApply()}},true);
+scrApply();
 /* ==== Severe Storm Center: tornado/severe/flash-flood warnings, NEXRAD storm cells (rotation, hail size, intensity), tracking, arrival times, gust forecast, lightning, SPC probabilities, historical tracks ==== */
 const IEMB='https://mesonet.agron.iastate.edu';
 const SEV={R:store.get('pwic.sevR',250),histDays:store.get('pwic.sevHist',3),cells:[],trail:new Map(),warn:[],warnErr:'',cellErr:'',cellT:null,gust:null,gustErr:'',ltg:null,hist:null,histErr:'',histBusy:false,map:null,lay:{},seen:new Set(store.get('pwic.sevSeen',[])),timer:null};
