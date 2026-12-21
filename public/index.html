@@ -136,7 +136,7 @@ header.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-
 #eqmap{height:min(60vh,500px);min-height:320px;border-radius:8px;z-index:0}.eqlbl{font:700 11px Barlow,sans-serif;padding:0 4px}
 .mapbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px;font-size:14px}
 .hourly{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory}
-.f72{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px}.f72>div{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:14px;line-height:1.35}.f72 h4{margin:0 0 2px;font-size:15px}.f72 .t72{font-size:22px;font-weight:700}.f72 .sevtxt{font-weight:700}@media(max-width:600px){.f72{grid-template-columns:1fr}}
+.f72{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;margin:0 0 12px}.f72 .md{font-size:11px;font-weight:400;border:1px solid var(--line);border-radius:6px;padding:0 4px;margin-left:4px}.f72>div{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:14px;line-height:1.35}.f72 h4{margin:0 0 2px;font-size:15px}.f72 .t72{font-size:22px;font-weight:700}.f72 .sevtxt{font-weight:700}@media(max-width:600px){.f72{grid-template-columns:1fr}}
 .hr{flex:none;width:66px;text-align:center;border:1px solid var(--line);border-radius:8px;padding:6px 2px;scroll-snap-align:start;font-size:13px}
 .hr b{display:block;font-size:18px;font-family:"Barlow Semi Condensed"}
 .days{list-style:none;margin:10px 0 0;padding:0}.days li{display:grid;grid-template-columns:110px 54px 1fr;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:15px;align-items:baseline}
@@ -452,6 +452,7 @@ const FEEDS=[
  ['surge','Storm surge risk (Cat 1-5) at home','NOAA/NHC StormSurgeRisk map service','when home changes'],
  ['evac','Florida evacuation zones','Florida Division of Emergency Management (ArcGIS)','when home changes'],
  ['hist','30-day daily analysis','Open-Meteo','6 h'],
+ ['f10','10-day forecast, days 8–10','Open-Meteo forecast model','30 min'],
  ['histly','Same 30 days last year','Open-Meteo archive (ERA5)','6 h'],
  ['afd','Area forecast discussion','NOAA/NWS api.weather.gov','60 min'],
  ['sn','Storm chaser positions','Spotter Network','2 min'],
@@ -675,25 +676,32 @@ const seenAlerts=new Set();
 function notifyNew(list,where){for(const x of list){const k=x.id||x['@id']||x.headline;if(!k||x.messageType==='Cancel')continue;
   const v=(P1(x,'VTEC')||'').match(/\/O\.(\w+)\.(\w+)\.(\w+)\.(\w)\.(\d+)/);if(v&&/CAN|EXP/.test(v[1]))continue;// one alert per warning (VTEC event), again only if it is upgraded
   fireAlert({key:(v?`vtec:${v[2]}.${v[3]}.${v[4]}.${v[5]}`:'nws:'+k)+':'+nwsLevel(x),level:nwsLevel(x),title:`${x.event}${where?' · '+where:''}`,body:[P1(x,'NWSheadline')||x.headline||x.areaDesc||'',x.ends||x.expires?'until '+fD(x.ends||x.expires):''].filter(Boolean).join(' · '),tags:tagsOf(x).filter(t=>t.lvl>=2).map(t=>t.txt),go:'p-alerts'})}}
-/* 72-hour outlook in 24-hour blocks (0-24, 24-48, 48-72 h from now), built from the NWS hourly forecast */
-function fc72Blocks(periods){const now=Date.now(),out=[];
-  for(let b=0;b<3;b++){const a=now+b*864e5,z=a+864e5;const ps=(periods||[]).filter(p=>{const t=+new Date(p.startTime);return t>=(b?a:a-36e5)&&t<z});if(!ps.length)continue;
-    const T=ps.map(p=>+p.temperature).filter(v=>!isNaN(v)),R=ps.map(p=>p.probabilityOfPrecipitation?.value??0),W=ps.map(p=>parseInt(String(p.windSpeed).match(/\d+/g)?.pop()||0));
-    const rMax=Math.max(...R),pk=ps[R.indexOf(rMax)],wMax=Math.max(...W),wp=ps[W.indexOf(wMax)];
-    const cnt={};ps.forEach(p=>{cnt[p.shortForecast]=(cnt[p.shortForecast]||0)+1});const cond=Object.entries(cnt).sort((x,y)=>y[1]-x[1])[0][0];
-    const storms=ps.filter(p=>/thunder|t-storm|tstm/i.test(p.shortForecast));
-    out.push({label:(b*24)+'–'+((b+1)*24)+' h',span:fmt(a,{weekday:'short',hour:'numeric'})+' – '+fmt(z,{weekday:'short',hour:'numeric'}),hi:Math.max(...T),lo:Math.min(...T),unit:ps[0].temperatureUnit||'F',rMax,rAt:rMax?fmt(pk.startTime,{weekday:'short',hour:'numeric'}):'',wMax,wDir:wp.windDirection,cond,storms:storms.length?fmt(storms[0].startTime,{weekday:'short',hour:'numeric'}):''})}
+/* 10-day outlook in 24-hour blocks (0-24, 24-48 ... 216-240 h from now). NWS hourly covers about 7 days;
+   the free Open-Meteo model fills the remaining days (those blocks are marked "model"). */
+const WMO10={0:'Clear',1:'Mostly clear',2:'Partly cloudy',3:'Cloudy',45:'Fog',48:'Freezing fog',51:'Light drizzle',53:'Drizzle',55:'Heavy drizzle',61:'Light rain',63:'Rain',65:'Heavy rain',66:'Freezing rain',67:'Freezing rain',71:'Light snow',73:'Snow',75:'Heavy snow',80:'Rain showers',81:'Rain showers',82:'Heavy showers',95:'Thunderstorms',96:'Thunderstorms with hail',99:'Thunderstorms with hail'};
+const CMP10=d=>d==null?'':['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'][Math.round(d/22.5)%16];
+async function fc10Rows(periods){
+  const nws=(periods||[]).map(p=>({t:+new Date(p.startTime),temp:+p.temperature,pop:p.probabilityOfPrecipitation?.value??0,wind:parseInt(String(p.windSpeed).match(/\d+/g)?.pop()||0),dir:p.windDirection,txt:p.shortForecast,storm:/thunder|t-storm|tstm/i.test(p.shortForecast),src:'n'}));
+  const end=nws.length?Math.max(...nws.map(r=>r.t)):0;let mod=[];
+  try{const j=await getJSON('f10',`https://api.open-meteo.com/v1/forecast?latitude=${LOC.lat}&longitude=${LOC.lon}&hourly=temperature_2m,precipitation_probability,wind_speed_10m,wind_direction_10m,weather_code&temperature_unit=fahrenheit&wind_speed_unit=mph&timeformat=unixtime&forecast_days=11`);
+    const H=j.hourly;mod=H.time.map((t,i)=>({t:t*1e3,temp:H.temperature_2m[i],pop:H.precipitation_probability[i],wind:H.wind_speed_10m[i],dir:CMP10(H.wind_direction_10m[i]),txt:WMO10[H.weather_code[i]]||'',storm:H.weather_code[i]>=95,src:'m'})).filter(r=>r.t>end)}catch(e){}
+  return nws.concat(mod)}
+function fc10Blocks(rows,n=10){const now=Date.now(),out=[];
+  for(let b=0;b<n;b++){const a=now+b*864e5,z=a+864e5,ps=rows.filter(r=>r.t>=(b?a:a-36e5)&&r.t<z);if(!ps.length)continue;
+    const T=ps.map(r=>r.temp).filter(v=>v!=null&&!isNaN(v)),R=ps.map(r=>r.pop||0),W=ps.map(r=>r.wind||0),rMax=Math.max(...R),wMax=Math.max(...W);
+    const cnt={};ps.forEach(r=>{if(r.txt)cnt[r.txt]=(cnt[r.txt]||0)+1});const cond=(Object.entries(cnt).sort((x,y)=>y[1]-x[1])[0]||[''])[0],st=ps.find(r=>r.storm);
+    out.push({b,label:`Day ${b+1} · ${b*24}–${b*24+24} h`,span:fmt(a,{weekday:'short',month:'short',day:'numeric',hour:'numeric'})+' – '+fmt(z,{weekday:'short',hour:'numeric'}),hi:Math.round(Math.max(...T)),lo:Math.round(Math.min(...T)),unit:'F',rMax:Math.round(rMax),rAt:rMax?fmt(ps[R.indexOf(rMax)].t,{weekday:'short',hour:'numeric'}):'',wMax:Math.round(wMax),wDir:ps[W.indexOf(wMax)].dir,cond,storms:st?fmt(st.t,{weekday:'short',hour:'numeric'}):'',model:ps.some(r=>r.src==='m')})}
   return out}
-function fc72Html(periods){const bl=fc72Blocks(periods);if(!bl.length)return'';
-  return`<h3 style="font-size:15px;margin:2px 0 6px" class="mute">Next 72 hours, in 24-hour blocks <span class="tag t-fcst">NWS forecast</span></h3><div class="f72">${bl.map(x=>`<div><h4>${esc(x.label)}</h4><div class="mute" style="font-size:12.5px">${esc(x.span)}</div><div class="t72">${esc(x.hi)}° / ${esc(x.lo)}°${esc(x.unit)}</div><div>${esc(x.cond)}</div><div>Rain chance: <b style="color:var(--acc)">${esc(x.rMax)}%</b>${x.rAt?` <span class="mute">peak ${esc(x.rAt)}</span>`:''}</div><div>Wind: up to <b>${esc(x.wMax)} mph</b> ${esc(x.wDir||'')}</div>${x.storms?`<div class="sevtxt">⛈ Thunderstorms possible from ${esc(x.storms)}</div>`:''}</div>`).join('')}</div>`}
+function fc72Html(bl){if(!bl.length)return'';const anyM=bl.some(x=>x.model);
+  return`<h3 style="font-size:15px;margin:2px 0 6px" class="mute">Next 10 days, in 24-hour blocks <span class="tag t-fcst">NWS forecast</span>${anyM?' <span class="tag t-model">+ model, later days</span>':''}</h3><div class="f72">${bl.map(x=>`<div><h4>${esc(x.label)}${x.model?'<span class="md">model</span>':''}</h4><div class="mute" style="font-size:12.5px">${esc(x.span)}</div><div class="t72">${esc(x.hi)}° / ${esc(x.lo)}°${esc(x.unit)}</div><div>${esc(x.cond)}</div><div>Rain chance: <b style="color:var(--acc)">${esc(x.rMax)}%</b>${x.rAt?` <span class="mute">peak ${esc(x.rAt)}</span>`:''}</div><div>Wind: up to <b>${esc(x.wMax)} mph</b> ${esc(x.wDir||'')}</div>${x.storms?`<div class="sevtxt">⛈ Thunderstorms possible from ${esc(x.storms)}</div>`:''}</div>`).join('')}</div><p class="mute" style="font-size:12.5px;margin:-6px 0 12px">Highs/lows, top rain chance and strongest wind in each 24-hour block. Blocks marked "model" come from the Open-Meteo forecast model past the end of the NWS hourly forecast; days further out are less certain.</p>`}
 async function loadForecast(){
   const id='p-fcst',src='NWS '+esc(PT.cwa)+' gridded forecast';let html='',parts=[];
   try{
     const h=await getJSON('hourly',PT.forecastHourly);const hp=h.properties.periods.slice(0,24);
-    html+=fc72Html(h.properties.periods);
+    html+=fc72Html(fc10Blocks(await fc10Rows(h.properties.periods)));
     html+=`<h3 style="font-size:15px;margin:2px 0 6px" class="mute">Next 24 hours</h3><div class="hourly">${hp.map(p=>`<div class="hr">${esc(fmt(p.startTime,{hour:'numeric'}))}<b>${esc(p.temperature)}°</b>${p.probabilityOfPrecipitation?.value!=null?`<span style="color:var(--acc)">${esc(p.probabilityOfPrecipitation.value)}%</span>`:''}<div class="mute" style="font-size:11px;line-height:1.2">${esc(p.shortForecast.split(' ').slice(0,3).join(' '))}</div></div>`).join('')}</div>`;
     parts.push('Hourly updated '+esc(fD(h.properties.updateTime||h.properties.generatedAt)));
-  }catch(e){html+=`<p class="err">Hourly forecast unavailable (${esc(e.message)}).</p>`}
+  }catch(e){html+=`<p class="err">Hourly forecast unavailable (${esc(e.message)}).</p>`;try{html+=fc72Html(fc10Blocks(await fc10Rows(null)))}catch(_){}}
   try{
     const f=await getJSON('fcst',PT.forecast);const per=f.properties.periods;
     html+=`<ul class="days">${per.map(p=>`<li><span><b>${esc(p.name)}</b></span><span class="t">${esc(p.temperature)}°${esc(p.temperatureUnit)}</span><span>${esc(p.shortForecast)}${p.probabilityOfPrecipitation?.value?` · <span style="color:var(--acc)">${esc(p.probabilityOfPrecipitation.value)}% rain</span>`:''} <span class="mute">· ${esc(p.windDirection)} ${esc(p.windSpeed)}</span><details><summary class="mute" style="font-size:13px">Details</summary>${esc(p.detailedForecast)}</details></span></li>`).join('')}</ul>`;
