@@ -294,6 +294,7 @@ class Panel {
         <button data-a="full" title="Full screen">⤢</button>
       </div>
       <div class="focus">Focus: <b>finding worst weather…</b></div>
+      ${local ? '<div class="focus wchill" role="status">Wind chill: loading…</div>' : ''}
       <div class="mapwrap">
         <div class="map"></div>
         <div class="alerts"></div>
@@ -435,7 +436,7 @@ class Panel {
         this.toast('Couldn’t look up the address. Drag the map to your house, then ⚙ → "Set home to map center".', 12000);
         return;
       }
-      this.s.homeLat = g.lat; this.s.homeLon = g.lon; this.s.homeLevel = g.level; this.save(); this.paintMapLayers();
+      this.s.homeLat = g.lat; this.s.homeLon = g.lon; this.s.homeLevel = g.level; this.save(); this.paintMapLayers(); this.paintChill();
     }
     this.prog = true;
     const exact = this.s.homeLevel === 'exact' || this.s.homeLevel === 'set by you';
@@ -445,7 +446,7 @@ class Panel {
   }
   setHomeHere(){
     const c = this.map.getCenter();
-    this.s.homeLat = +c.lat.toFixed(5); this.s.homeLon = +c.lng.toFixed(5); this.s.homeLevel = 'set by you'; this.save(); this.toast('Home saved — the Home button now centers here', 4000); this.paintMapLayers();
+    this.s.homeLat = +c.lat.toFixed(5); this.s.homeLon = +c.lng.toFixed(5); this.s.homeLevel = 'set by you'; this.save(); this.paintChill(); this.toast('Home saved — the Home button now centers here', 4000); this.paintMapLayers();
     const n = this.q('.homeNote'); if (n) n.textContent = `Home set to ${this.s.homeLat}, ${this.s.homeLon}. The Home button now centers here.`;
   }
   useMyLocation(){
@@ -691,7 +692,21 @@ class Panel {
       else if (g.lat != null) this.map.flyTo([g.lat, g.lon], 6, {duration:0.8});
     }));
   }
+  /* NWS wind chill formula: only defined at 50°F or colder with wind above 3 mph */
+  async paintChill(){
+    const box = this.q('.wchill'); if (!box) return;
+    const home = this.s.homeLat != null;
+    try {
+      const d = await getJSON('https://api.open-meteo.com/v1/forecast?latitude=' + (home ? this.s.homeLat : this.s.lat) + '&longitude=' + (home ? this.s.homeLon : this.s.lon) +
+        '&current=temperature_2m,wind_speed_10m&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=GMT');
+      const t = d.current.temperature_2m, v = d.current.wind_speed_10m;
+      if (t == null || v == null) throw new Error('no data');
+      const p = Math.pow(v, 0.16), wc = t <= 50 && v > 3 ? Math.round(35.74 + 0.6215*t - 35.75*p + 0.4275*t*p) + '°F' : 'none now';
+      box.textContent = `Wind chill at ${home ? 'home' : this.s.place}: ${wc} · air ${Math.round(t)}°F, wind ${Math.round(v)} mph`;
+    } catch(e) { box.textContent = 'Wind chill: unavailable right now'; }
+  }
   async refresh(force){
+    this.paintChill();
     this.setStatus('Updating…');
     const notes = [];
     try { await this.loadRadar(); } catch(e){ notes.push('radar unavailable'); }
